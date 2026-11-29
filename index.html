@@ -37,6 +37,13 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
 .face::before,.face::after{content:"";position:absolute;top:12px;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,var(--panel),var(--screw));}
 .face::before{left:12px}.face::after{right:12px}
 .brand{min-width:0}
+.brand-link{display:block;text-decoration:none;color:inherit;width:fit-content;max-width:100%}
+.brand-link h1{transition:text-shadow .2s ease}
+.brand-link:hover h1{text-shadow:0 0 24px color-mix(in srgb,var(--accent) 45%,transparent)}
+.brand-link:hover .eyebrow{color:var(--accent)}
+.fork{margin:-6px 0 0;font-size:13px;color:var(--ink-soft);font-family:var(--f-display);letter-spacing:.04em}
+.fork a{color:inherit;text-decoration:underline;text-decoration-color:var(--panel-edge);text-underline-offset:2px}
+.fork a:hover{color:var(--ink)}
 .eyebrow{font-family:var(--f-display);font-weight:500;text-transform:uppercase;letter-spacing:.18em;font-size:12px;color:var(--ink-soft);margin:0 0 6px}
 h1{font-family:var(--f-display);font-weight:700;font-size:clamp(38px,7vw,76px);line-height:.95;margin:0;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}
 h1 .mint{color:var(--accent)}
@@ -124,9 +131,11 @@ footer a{color:var(--ink)}
 <div class="wrap">
   <header class="face">
     <div class="brand">
-      <p class="eyebrow">Projects on GitHub</p>
-      <h1>peanut<span class="mint">is</span>mint</h1>
-      <p class="tag">Editors for music gear, a radio station built from your own library, launchers, firmware and other things I'm building. Every public repo, with its latest commit.</p>
+      <a class="brand-link" href="https://github.com/peanutismint?tab=repositories" target="_blank" rel="noopener" aria-label="peanutismint's repositories on GitHub">
+        <p class="eyebrow">Projects on GitHub ↗</p>
+        <h1>peanut<span class="mint">is</span>mint</h1>
+      </a>
+      <p class="tag">Editors for music gear, a radio station built from your own library, launchers, firmware and other things I'm building. Every public repo and fork, with its latest commit.</p>
     </div>
     <div class="face-side">
     <a class="coffee" href="https://buymeacoffee.com/peanutismint" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3v2M12 3v2"/></svg>Buy me a coffee</a>
@@ -213,6 +222,7 @@ function render(){
       el("div", {class:"mod-top"},
         el("h2", {}, el("a", {href:r.url, target:"_blank", rel:"noopener"}, r.name)),
         el("span", {class:"led " + h, title: h ? "Recently active" : "Idle"}, el("i"), h === "hot" ? "Live" : h === "warm" ? "Warm" : "Idle")),
+      r.fork ? el("p", {class:"fork"}, "⑂ Forked from ", r.parent ? el("a", {href:"https://github.com/" + r.parent, target:"_blank", rel:"noopener"}, r.parent) : "another repo") : null,
       el("p", {class:"desc" + (r.description ? "" : " none")}, r.description || "No description yet."),
       shotStrip(r), lcd, foot);
   }));
@@ -304,19 +314,21 @@ function show(data, note){
 
 async function live(){
   const gh = p => fetch("https://api.github.com/" + p, {headers:{Accept:"application/vnd.github+json"}}).then(r => { if(!r.ok) throw new Error(r.status); return r.json(); });
-  const list = (await gh(`users/${USER}/repos?per_page=100&sort=pushed&type=owner`)).filter(r => !r.fork && !r.archived && r.name.toLowerCase() !== `${USER}.github.io`);
+  const list = (await gh(`users/${USER}/repos?per_page=100&sort=pushed&type=owner`)).filter(r => !r.archived && r.name.toLowerCase() !== `${USER}.github.io`);
   return Promise.all(list.map(async r => {
     let commit = null;
     try {
       const [c] = await gh(`repos/${USER}/${r.name}/commits?per_page=1`);
       if (c) commit = {message:c.commit.message, date:c.commit.committer.date, url:c.html_url};
     } catch(e) {}
+    let parent = null;
+    if (r.fork) { try { parent = (await gh(`repos/${USER}/${r.name}`)).parent.full_name; } catch(e) {} }
     let shots = [];
     try {
       const md = await fetch(`https://api.github.com/repos/${USER}/${r.name}/readme`, {headers:{Accept:"application/vnd.github.raw"}}).then(x => x.ok ? x.text() : "");
       shots = readmeShots(md, r.name);
     } catch(e) {}
-    return {shots, name:r.name, description:r.description, language:r.language, stars:r.stargazers_count, url:r.html_url, homepage:r.homepage || null, pushed_at:r.pushed_at, commit};
+    return {shots, fork:r.fork, parent, name:r.name, description:r.description, language:r.language, stars:r.stargazers_count, url:r.html_url, homepage:r.homepage || null, pushed_at:r.pushed_at, commit};
   }));
 }
 
