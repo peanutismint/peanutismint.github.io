@@ -327,6 +327,11 @@ async function live(){
     try {
       const md = await fetch(`https://api.github.com/repos/${USER}/${r.name}/readme`, {headers:{Accept:"application/vnd.github.raw"}}).then(x => x.ok ? x.text() : "");
       shots = readmeShots(md, r.name);
+      if (!r.homepage) {
+        // No Website set on GitHub: use the repo's own Pages site if the README links to it.
+        const m = md.match(new RegExp(`https://${USER}\\.github\\.io/${r.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/`, "i"));
+        if (m) r.homepage = m[0];
+      }
     } catch(e) {}
     return {shots, fork:r.fork, parent, name:r.name, description:r.description, language:r.language, stars:r.stargazers_count, url:r.html_url, homepage:r.homepage || null, pushed_at:r.pushed_at, commit};
   }));
