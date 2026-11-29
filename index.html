@@ -164,6 +164,15 @@ const SNAPSHOT_AT = "";
 const CACHE_KEY = "rack-cache-v2", CACHE_MS = 30 * 60 * 1000;
 const LANG = {TypeScript:"#3178c6",JavaScript:"#f1e05a",HTML:"#e34c26",CSS:"#563d7c",Kotlin:"#A97BFF",Python:"#3572A5",Shell:"#89e051","C#":"#178600","C++":"#f34b7d",C:"#555555",Go:"#00ADD8",Rust:"#dea584",Swift:"#F05138",Java:"#b07219",Lua:"#000080",PowerShell:"#012456",Batchfile:"#C1F12E"};
 
+// Projects whose source is private: shown as site cards, with no repo link.
+const SITES = [
+  {name:"Woogle Maps", site:"https://wooglemaps.com", host:"wooglemaps.com", language:"Website",
+   description:"A community map of the places Adam the Woo took us. Thousands of videos from his channels, pinned to where they were filmed. Explore by year, take a random road trip, or help pin videos."},
+  {name:"CarePackish", site:"https://carepackish.com", host:"carepackish.com", language:"Website",
+   description:"Living abroad? Make a wishlist of the things you miss from home and share it, so friends and family can send you a little taste of home."}
+];
+LANG.Website = "var(--led-warm)";
+
 let repos = [], filter = "All";
 
 function ago(iso){
@@ -188,6 +197,7 @@ function render(){
   const rack = document.getElementById("rack");
   const list = repos.filter(r => filter === "All" || (r.language || "Other") === filter);
   rack.replaceChildren(...list.map(r => {
+    if (r.site) return siteCard(r);
     const h = heat(r.pushed_at);
     const msg = r.commit && r.commit.message ? r.commit.message.split("\n")[0] : null;
     const lcd = el("div", {class: "lcd" + (msg ? "" : " empty")},
@@ -206,6 +216,21 @@ function render(){
       el("p", {class:"desc" + (r.description ? "" : " none")}, r.description || "No description yet."),
       shotStrip(r), lcd, foot);
   }));
+}
+
+function siteCard(r){
+  return el("article", {class:"mod"},
+    el("div", {class:"mod-top"},
+      el("h2", {}, el("a", {href:r.site, target:"_blank", rel:"noopener"}, r.name)),
+      el("span", {class:"led hot", title:"Live website"}, el("i"), "Online")),
+    el("p", {class:"desc"}, r.description),
+    el("div", {class:"lcd"},
+      el("div", {class:"prompt"}, "$ open " + r.host),
+      el("a", {class:"msg", href:r.site, target:"_blank", rel:"noopener"}, "live at " + r.host + " · source is private", el("span",{class:"cur","aria-hidden":"true"}))),
+    el("div", {class:"mod-foot"},
+      el("span", {class:"lang"}, el("i", {style:"background:" + LANG.Website}), "Website"),
+      el("span", {}, "Private repo"),
+      el("a", {class:"live", href:r.site, target:"_blank", rel:"noopener"}, "Visit ↗")));
 }
 
 function shotStrip(r){
@@ -269,7 +294,7 @@ function renderChips(){
 }
 
 function show(data, note){
-  repos = data.slice().sort((a,b) => new Date(b.pushed_at) - new Date(a.pushed_at));
+  repos = [...SITES, ...data.slice().sort((a,b) => new Date(b.pushed_at) - new Date(a.pushed_at))];
   document.getElementById("m-repos").textContent = String(repos.length).padStart(2,"0");
   document.getElementById("m-hot").textContent = String(repos.filter(r => heat(r.pushed_at) === "hot").length).padStart(2,"0");
   document.getElementById("m-stars").textContent = String(repos.reduce((n,r) => n + (r.stars||0), 0)).padStart(2,"0");
