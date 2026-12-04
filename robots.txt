@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://peanutismint.github.io/sitemap.xml
+Sitemap: https://peanutismint.github.io/WazaMate/sitemap.xml
+Sitemap: https://peanutismint.github.io/CaptainsMate/sitemap.xml
+Sitemap: https://peanutismint.github.io/Radiarr/sitemap.xml
